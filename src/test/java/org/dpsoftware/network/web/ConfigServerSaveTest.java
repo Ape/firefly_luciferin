@@ -27,7 +27,7 @@ import org.dpsoftware.MainSingleton;
 import org.dpsoftware.NativeExecutor;
 import org.dpsoftware.config.Configuration;
 import org.dpsoftware.config.Enums;
-import org.dpsoftware.config.WhiteBalance;
+import org.dpsoftware.config.HighlightCorrection;
 import org.dpsoftware.managers.PipelineManager;
 import org.dpsoftware.managers.StorageManager;
 import org.dpsoftware.utilities.CommonUtility;
@@ -132,7 +132,7 @@ class ConfigServerSaveTest {
                     assertEquals(12, values.path("RED.hue").asInt());
                     assertEquals(92, values.path("green").asInt());
                     assertEquals(12.0f, main.config.getHueMap().get(Enums.ColorEnum.RED).getHue());
-                    assertEquals(new WhiteBalance(100, 92, 100), main.config.getWhiteBalance());
+                    assertEquals(new HighlightCorrection(100, 92, 100), main.config.getHighlightCorrection());
                 }
             } else {
                 assertSame(running, main.config);
@@ -141,7 +141,7 @@ class ConfigServerSaveTest {
     }
 
     /**
-     * Checks that live preview accepts a full hue turn and applies white balance before RGBW extraction.
+     * Checks that live preview accepts a full hue turn and applies highlight correction before RGBW extraction.
      *
      * @param hue            reference hue angle selected in the web interface
      * @param redHue         adjustment applied to the red sector
@@ -152,13 +152,15 @@ class ConfigServerSaveTest {
      * @throws Exception if the handler or its response cannot be read
      */
     @ParameterizedTest
-    @CsvSource({"0, 0, 255, 0, 59, 59", "120, 0, 0, 255, 64, 176",
-            "350, 20, 255, 0, 64, 78", "360, 0, 255, 0, 59, 59"})
+    @CsvSource({"0, 0, 255, 0, 64, 64", "120, 0, 0, 255, 64, 191",
+            "350, 20, 255, 0, 64, 85", "360, 0, 255, 0, 64, 64"})
     void previewsLiveCalibrationWithoutWritingTheProfile(int hue, int redHue, int beforeRed, int beforeGreen,
                                                          int white, int displayedGreen) throws Exception {
         MainSingleton main = new MainSingleton();
         main.config = new Configuration();
         main.config.setColorMode(2);
+        main.config.setGamma(1.0); // Keep the hue-preview assertions focused on HSL and RGBW extraction.
+        main.config.setEnableAutomaticGamma(false);
         main.config.setBrightness(255);
         try (var singleton = mockStatic(MainSingleton.class);
              var storage = mockConstruction(StorageManager.class)) {
@@ -186,7 +188,7 @@ class ConfigServerSaveTest {
             assertEquals(white, preview.path("after").path(3).asInt());
             assertEquals(displayedGreen, preview.path("display").path(1).asInt());
             assertTrue(preview.path("rgbw").asBoolean());
-            assertEquals(new WhiteBalance(100, 92, 100), main.config.getWhiteBalance());
+            assertEquals(new HighlightCorrection(100, 92, 100), main.config.getHighlightCorrection());
         }
     }
 }

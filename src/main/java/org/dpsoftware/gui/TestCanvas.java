@@ -114,6 +114,14 @@ public class TestCanvas {
     // True once the GStreamer pipeline has produced at least one frame; avoids logging during warm up
     private boolean everCapturedFrame;
 
+    // FX-thread state for the two opaque calibration patches.
+    private Integer calibrationGrayLevel;
+
+    public void setCalibrationGrayLevel(Integer level) {
+        if (level != null && level != 80 && level != 100) throw new IllegalArgumentException("Unsupported gray reference");
+        calibrationGrayLevel = level;
+    }
+
     /**
      * Forwarding getters/setters for RLE overlay state (owned by {@link RleVisualMapHandler}).
      * Kept here so that {@link TcInteractionHandler} and other callers continue to work without changes.
@@ -423,6 +431,7 @@ public class TestCanvas {
      * Hide test image canvas
      */
     public void hideCanvas() {
+        calibrationGrayLevel = null;
         rleVisualMapHandler.stopOverlayOnlyMode();
         stage.setFullScreen(false);
         stage.hide();
@@ -467,6 +476,7 @@ public class TestCanvas {
      * @param conf                config to redraw the test shapes with
      */
     public void refreshExisting(TcInteractionHandler interactionHandler, RleVisualMapHandler rleVisualMapHandler, Configuration conf) {
+        calibrationGrayLevel = null;
         this.interactionHandler = interactionHandler;
         this.rleVisualMapHandler = rleVisualMapHandler;
         // Re read the config from disk so configHistory holds the original (saved) state,
@@ -856,6 +866,12 @@ public class TestCanvas {
      * @param saturation zero-based index of the selected test saturation preset
      */
     public void drawTestShapes(Configuration conf, int saturation) {
+        if (calibrationGrayLevel != null) {
+            int value = Math.round(255 * calibrationGrayLevel / 100f);
+            gc.setFill(Color.rgb(value, value, value));
+            gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            return;
+        }
         if (isRleOverlayOnlyMode()) {
             rleVisualMapHandler.drawOverlayOnly();
             return;
@@ -907,6 +923,10 @@ public class TestCanvas {
      * Draw live capture video from screen capture or USB Video
      */
     private void drawLiveCapture() {
+        if (calibrationGrayLevel != null) {
+            drawTestShapes(MainSingleton.getInstance().config, 0);
+            return;
+        }
         javafx.scene.image.Image fresh = getLatestCaptureAsImage();
         if (fresh != null) {
             lastCaptureImage = fresh;

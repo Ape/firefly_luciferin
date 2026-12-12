@@ -564,7 +564,7 @@ public class FireflyLuciferin extends Application {
     }
 
     /**
-     * Applies white balance and the peak brightness limit before sending an LED frame to the microcontroller.
+     * Applies RGB highlight correction and the peak brightness limit before sending an LED frame to the microcontroller.
      * A USB frame counts toward the consumer FPS after a successful serial write.
      *
      * @param leds source LED colors before strip orientation and output correction
@@ -596,7 +596,7 @@ public class FireflyLuciferin extends Application {
         if (leds != null && leds[0] != null) {
             Configuration config = main.getConfig();
             // Glow Worm derives the RGBW white channel from the corrected RGB values.
-            leds = config.getWhiteBalance().apply(leds);
+            leds = config.getHighlightCorrection().apply(leds, ImageProcessor.effectiveGamma());
             float peak = config.getBrightnessLimiter();
             if (peak < 1.0f) {
                 int brightness = config.isEnableLDR() ? 255 : getFrameBrightness();

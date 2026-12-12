@@ -160,17 +160,9 @@ public class Configuration implements Cloneable {
     private int topLed;
     // White temperature for color correction (Kelvin)
     private int whiteTemperature = Constants.DEFAULT_WHITE_TEMP;
-    /**
-     * -- GETTER --
-     * Returns the global RGB gains for the outgoing LED frames.
-     *
-     * @return the configured white-balance percentages for red, green, and blue
-     * -- SETTER --
-     * Sets the global RGB gains for subsequent outgoing LED frames.
-     * @param whiteBalance the white-balance percentages for red, green, and blue
-     */
+    // Per-channel full-white endpoints; all channels stay unchanged through 80% screen intensity.
     @JsonSetter(nulls = Nulls.SKIP)
-    private volatile WhiteBalance whiteBalance = WhiteBalance.NEUTRAL;
+    private volatile HighlightCorrection highlightCorrection = HighlightCorrection.NEUTRAL;
     private Map<String, Satellite> satellites = new LinkedHashMap<>();
     private boolean wirelessStream = false;
     private String algo = Enums.Algo.AVG_COLOR.getBaseI18n();

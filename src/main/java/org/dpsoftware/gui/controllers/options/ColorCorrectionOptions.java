@@ -3,7 +3,7 @@ package org.dpsoftware.gui.controllers.options;
 import org.dpsoftware.config.Configuration;
 import org.dpsoftware.config.Constants;
 import org.dpsoftware.config.Enums;
-import org.dpsoftware.config.WhiteBalance;
+import org.dpsoftware.config.HighlightCorrection;
 import org.dpsoftware.managers.dto.HSLColor;
 import org.dpsoftware.utilities.ColorUtilities;
 
@@ -85,16 +85,9 @@ public final class ColorCorrectionOptions {
         }
     }
 
-    /**
-     * Applies the three requested white-balance gains.
-     *
-     * @param config profile or running configuration to update
-     * @param red    percent of the red channel to retain
-     * @param green  percent of the green channel to retain
-     * @param blue   percent of the blue channel to retain
-     */
-    public static void applyWhiteBalance(Configuration config, double red, double green, double blue) {
-        config.setWhiteBalance(new WhiteBalance((int) Math.round(red), (int) Math.round(green), (int) Math.round(blue)));
+    /** Sets the RGB percentages at full white; the start remains fixed at 80% screen intensity. */
+    public static void applyHighlights(Configuration config, double red, double green, double blue) {
+        config.setHighlightCorrection(new HighlightCorrection((int) Math.round(red), (int) Math.round(green), (int) Math.round(blue)));
     }
 
     /**

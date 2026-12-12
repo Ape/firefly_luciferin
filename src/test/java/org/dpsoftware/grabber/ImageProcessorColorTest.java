@@ -24,7 +24,7 @@ package org.dpsoftware.grabber;
 import org.dpsoftware.MainSingleton;
 import org.dpsoftware.config.Configuration;
 import org.dpsoftware.config.Constants;
-import org.dpsoftware.config.WhiteBalance;
+import org.dpsoftware.config.HighlightCorrection;
 import org.dpsoftware.gui.controllers.ColorCorrectionDialogController;
 import org.dpsoftware.lut.CubeLutToneMap;
 import org.dpsoftware.utilities.ColorUtilities;
@@ -238,10 +238,10 @@ class ImageProcessorColorTest {
      */
     @ParameterizedTest
     @CsvSource({"1,255,235,255,0", "2,20,0,20,235", "3,255,235,255,235", "4,255,235,255,0", "5,255,235,255,0"})
-    void whiteBalancePreviewUsesCorrectedRgbBeforeExtractingWhite(int mode, int red, int green, int blue, int white) {
+    void highlightPreviewUsesCorrectedRgbBeforeExtractingWhite(int mode, int red, int green, int blue, int white) {
         mockedInstance.config.setBrightness(255);
         mockedInstance.config.setColorMode(mode);
-        mockedInstance.config.setWhiteBalance(new WhiteBalance(100, 92, 100));
+        mockedInstance.config.setHighlightCorrection(new HighlightCorrection(100, 92, 100));
 
         var result = ColorUtilities.calculateRgbMode(255, 255, 255);
 

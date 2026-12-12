@@ -580,7 +580,7 @@ body.server-down > :not(#offlineOverlay) {
     white-space: nowrap;
 }
 
-.cc-white-balance,
+.cc-highlights,
 .cc-preview {
     min-width: 0;
     margin: 1rem 0;
@@ -589,7 +589,7 @@ body.server-down > :not(#offlineOverlay) {
     border-radius: 0.4rem;
 }
 
-.cc-white-balance legend,
+.cc-highlights legend,
 .cc-preview legend {
     float: none;
     width: auto;

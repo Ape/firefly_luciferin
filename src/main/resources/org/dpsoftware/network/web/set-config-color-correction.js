@@ -8,6 +8,7 @@ const pending = new Map();
 let previewTimer = null;
 let previewRequest = Promise.resolve();
 let previewVersion = 0;
+let previewGrayLevel = null;
 
 function panel() {
     return document.getElementById('colorCorrectionControls');
@@ -36,11 +37,15 @@ export function buildColorCorrectionHtml() {
         const sliders = row.sliders.map(slider => sliderHtml({...slider, hue: row.hue}, row.label)).join('');
         return '<div class="cc-row"><strong class="cc-row-label">' + escapeHtml(row.label) + '</strong>' + sliders + '</div>';
     }).join('');
-    const gains = options.whiteBalanceEditable
-        ? '<fieldset class="cc-white-balance"><legend>' + escapeHtml(options.whiteBalanceLabel)
+    const gains = options.highlightsEditable
+        ? '<fieldset class="cc-highlights"><legend>' + escapeHtml(options.highlightsLabel)
         + '</legend><div class="cc-gains">' + options.gains.map(function (slider) {
             return sliderHtml({...slider, suffix: '%'});
-        }).join('') + '</div></fieldset>'
+        }).join('') + '</div><p class="small mt-2 mb-2">' + escapeHtml(options.highlightHelp)
+        + '</p><button type="button" class="btn btn-outline-secondary btn-sm" id="ccGraySample">'
+        + escapeHtml(options.graySampleLabel) + '</button> '
+        + '<button type="button" class="btn btn-outline-secondary btn-sm" id="ccWhiteSample">'
+        + escapeHtml(options.whiteSampleLabel) + '</button></fieldset>'
         : '';
     const hue = options.sampleHueRange;
     const samples = ['ccBefore', 'ccAfter'].map(id =>
@@ -75,12 +80,13 @@ function renderSample(id, label, channels, displayed) {
 function requestPreview() {
     previewTimer = null;
     const hue = Number(document.getElementById('ccSampleHue').value);
+    const grayLevel = previewGrayLevel;
     const version = ++previewVersion;
     previewRequest = previewRequest.then(async function () {
         const changes = Object.fromEntries(pending);
         pending.clear();
         try {
-            const response = await notifyComboChange('colorCorrection', {edits: changes, hue: hue});
+            const response = await notifyComboChange('colorCorrection', {edits: changes, hue: hue, grayLevel});
             const preview = await response.json();
             if (version === previewVersion) {
                 const options = state.colorCorrection;
@@ -119,7 +125,18 @@ export function wireColorCorrection() {
         const control = event.target;
         if (control.dataset.calibration) {
             editSlider(control);
+            previewGrayLevel = control.dataset.axis === 'GAIN' ? 100 : null;
+        } else if (control.id === 'ccSampleHue') {
+            previewGrayLevel = null;
         }
+        refreshColorCorrectionPreview();
+    });
+    document.getElementById('ccGraySample')?.addEventListener('click', function () {
+        previewGrayLevel = 80;
+        refreshColorCorrectionPreview();
+    });
+    document.getElementById('ccWhiteSample')?.addEventListener('click', function () {
+        previewGrayLevel = 100;
         refreshColorCorrectionPreview();
     });
     document.getElementById('ccReset').addEventListener('click', function () {

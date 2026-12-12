@@ -235,16 +235,19 @@ public class ImageProcessor {
      * @param color the color to adjust
      * @return the gamma corrected color
      */
-    static ColorFloat gammaCorrection(ColorFloat color) {
-        Configuration config = MainSingleton.getInstance().config;
-        double gamma = config.isEnableAutomaticGamma()
-                ? Double.longBitsToDouble(currentGammaAtomic.get())
-                : MainSingleton.getInstance().config.getGamma();
+    public static ColorFloat gammaCorrection(ColorFloat color) {
+        double gamma = effectiveGamma();
         return new ColorFloat(
                 (float) (255.0 * Math.pow(color.r() / 255.0, gamma)),
                 (float) (255.0 * Math.pow(color.g() / 255.0, gamma)),
                 (float) (255.0 * Math.pow(color.b() / 255.0, gamma))
         ).clamp();
+    }
+
+    /** Gamma shared by capture, the calibration preview, and the highlight correction's knee. */
+    public static double effectiveGamma() {
+        Configuration config = MainSingleton.getInstance().config;
+        return config.isEnableAutomaticGamma() ? Double.longBitsToDouble(currentGammaAtomic.get()) : config.getGamma();
     }
 
     /**

@@ -30,7 +30,7 @@ final class ColorCorrectionPayload {
     }
 
     /**
-     * Collects the supported HSL and white-balance sliders for request validation.
+     * Collects the supported HSL and highlight sliders for request validation.
      *
      * @return slider ids and bounds accepted by both persistence and live preview
      */
@@ -71,14 +71,17 @@ final class ColorCorrectionPayload {
                     .put("hue", channel.getVal())
                     .set("range", CommonUtility.JSON_MAPPER.valueToTree(ColorCorrectionOptions.GAIN));
         }
-        result.put("whiteBalanceEditable", !CommonUtility.isSingleDeviceOtherInstance());
+        result.put("highlightsEditable", !CommonUtility.isSingleDeviceOtherInstance());
         result.set("temperatureRange", CommonUtility.JSON_MAPPER.valueToTree(ColorCorrectionOptions.TEMPERATURE));
         result.set("sampleHueRange", CommonUtility.JSON_MAPPER.valueToTree(ColorCorrectionOptions.SAMPLE_HUE));
         ObjectNode axes = result.putObject("axes");
         for (Axis axis : AXES) {
             axes.put(axis.name(), axis.label());
         }
-        result.put("whiteBalanceLabel", CommonUtility.getWord("fxml.colorcorrection.white.balance"));
+        result.put("highlightsLabel", CommonUtility.getWord("fxml.colorcorrection.highlights"));
+        result.put("highlightHelp", CommonUtility.getWord("fxml.colorcorrection.highlights.help"));
+        result.put("graySampleLabel", CommonUtility.getWord("fxml.colorcorrection.highlights.gray"));
+        result.put("whiteSampleLabel", CommonUtility.getWord("fxml.colorcorrection.highlights.white"));
         result.put("sampleLabel", CommonUtility.getWord("web.colorCorrection.preview"));
         result.put("resetLabel", CommonUtility.getWord("fxml.colorcorrection.reset"));
         result.put("beforeLabel", CommonUtility.getWord(LabelKey.TC_BEFORE_TEXT));
@@ -107,7 +110,7 @@ final class ColorCorrectionPayload {
                 result.put(axis.field(color), sliderValue);
             }
         }
-        var gains = config.getWhiteBalance();
+        var gains = config.getHighlightCorrection();
         return result.put("red", gains.red()).put("green", gains.green()).put("blue", gains.blue());
     }
 
@@ -116,7 +119,7 @@ final class ColorCorrectionPayload {
      *
      * @param config settings to edit
      * @param edits  JSON object keyed by slider identifier, with each value in display units, or {@code null} for no edits
-     * @throws IllegalArgumentException if the payload contains an unsupported slider, an invalid value, or a white-balance edit owned by another instance
+     * @throws IllegalArgumentException if the payload contains an unsupported slider, an invalid value, or a highlight edit owned by another instance
      */
     static void apply(Configuration config, JsonNode edits) {
         if (edits == null) {
@@ -127,7 +130,7 @@ final class ColorCorrectionPayload {
         }
         boolean editGains = GAINS.stream().anyMatch(edits::has);
         if (editGains && CommonUtility.isSingleDeviceOtherInstance()) {
-            throw new IllegalArgumentException("White balance is controlled by the instance sending LED frames");
+            throw new IllegalArgumentException("Highlight correction is controlled by the instance sending LED frames");
         }
         for (var entry : edits.properties()) {
             String id = entry.getKey();
@@ -152,7 +155,7 @@ final class ColorCorrectionPayload {
                 ColorCorrectionOptions.applyHsl(config, updated);
             }
             if (editGains) {
-                ColorCorrectionOptions.applyWhiteBalance(config, merged.path("red").asInt(),
+                ColorCorrectionOptions.applyHighlights(config, merged.path("red").asInt(),
                         merged.path("green").asInt(), merged.path("blue").asInt());
             }
         }
@@ -170,6 +173,17 @@ final class ColorCorrectionPayload {
             throw new IllegalArgumentException("Calibration sample hue must be between 0 and 360 degrees");
         }
         return ColorCorrectionOptions.sampleColor(false, false, hue.floatValue(), 1.0F);
+    }
+
+    /** Optional neutral reference for comparing the fixed 80% start with full white. */
+    static Color referenceColor(JsonNode hue, JsonNode grayLevel) {
+        if (grayLevel == null || grayLevel.isNull()) return referenceColor(hue);
+        if (!grayLevel.isIntegralNumber() || !grayLevel.canConvertToInt()
+                || (grayLevel.intValue() != 80 && grayLevel.intValue() != 100)) {
+            throw new IllegalArgumentException("Gray reference must be 80 or 100 percent");
+        }
+        int value = Math.round(255 * grayLevel.intValue() / 100f);
+        return new Color(value, value, value);
     }
 
     private enum Axis {

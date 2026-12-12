@@ -349,7 +349,7 @@ public class ColorUtilities {
     }
 
     /**
-     * Estimates the LED channel values for the preview using the configured temperature, white balance,
+     * Estimates the LED channel values for the preview using the configured gamma, temperature, RGB highlight correction,
      * brightness, and RGB or RGBW mode.
      *
      * @param r input red component on the 0 to 255 scale
@@ -359,8 +359,9 @@ public class ColorUtilities {
      */
     public static ColorRGBW calculateRgbMode(int r, int g, int b) {
         Configuration config = MainSingleton.getInstance().config;
-        Color adjusted = config.getWhiteBalance().apply(
-                ImageProcessor.applyWhiteTemperature(new ColorFloat(r, g, b), config.getWhiteTemperature()).toColor());
+        ColorFloat corrected = ImageProcessor.gammaCorrection(new ColorFloat(r, g, b));
+        corrected = ImageProcessor.applyWhiteTemperature(corrected, config.getWhiteTemperature());
+        Color adjusted = config.getHighlightCorrection().apply(corrected.toColor(), ImageProcessor.effectiveGamma());
         r = adjusted.getRed();
         g = adjusted.getGreen();
         b = adjusted.getBlue();

@@ -813,7 +813,7 @@ public class ConfigServer {
         if (request == null || !request.isObject()) {
             throw new IllegalArgumentException("Expected calibration settings");
         }
-        Color before = ColorCorrectionPayload.referenceColor(request.get("hue"));
+        Color before = ColorCorrectionPayload.referenceColor(request.get("hue"), request.get("grayLevel"));
         synchronized (configSaveLock) {
             Configuration config = MainSingleton.getInstance().config;
             if (config == null) {

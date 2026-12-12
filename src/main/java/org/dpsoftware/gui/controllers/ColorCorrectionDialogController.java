@@ -30,7 +30,7 @@ import javafx.scene.control.Label;
 import javafx.scene.input.InputEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.layout.RowConstraints;
 import javafx.stage.Stage;
 import org.dpsoftware.FireflyLuciferin;
@@ -83,14 +83,14 @@ public class ColorCorrectionDialogController {
     @FXML
     public Slider whiteTemp;
     @FXML
-    private Slider whiteBalanceRed, whiteBalanceGreen, whiteBalanceBlue;
+    private Slider highlightRed, highlightGreen, highlightBlue;
     @FXML
-    private Label whiteBalanceRedValue, whiteBalanceGreenValue, whiteBalanceBlueValue;
+    private Label highlightRedValue, highlightGreenValue, highlightBlueValue;
     @FXML
-    private HBox whiteBalanceSliders;
+    private VBox highlightSliders;
     @FXML
-    private RowConstraints whiteBalanceRow;
-    private boolean updatingWhiteBalanceControls;
+    private RowConstraints highlightRow;
+    private boolean updatingHighlightControls;
     @FXML
     public Label redLabel;
     @FXML
@@ -186,7 +186,7 @@ public class ColorCorrectionDialogController {
             whiteTemp.setOnMouseReleased(_ -> setWhiteTemperature());
             whiteGreyLabel.setOnMouseReleased(_ -> setWhiteGreyValue());
             whiteTemp.setValue(MainSingleton.getInstance().config.getWhiteTemperature() * 100);
-            initWhiteBalanceControls();
+            initHighlightControls();
             applyLabelClass(masterLabel, Constants.CSS_CLASS_LABEL);
             GuiSingleton.getInstance().selectedChannel = Color.BLACK;
             setPreviewHue((float) ColorCorrectionOptions.SAMPLE_HUE.neutral());
@@ -196,8 +196,10 @@ public class ColorCorrectionDialogController {
                 halfFullSaturation.getItems().add(preset.equals(Constants.RGB) ? preset : saturationLabel + " (" + preset + ")");
             }
             halfFullSaturation.getSelectionModel().selectFirst();
-            halfFullSaturation.valueProperty().addListener((_, _, _) ->
-                    testCanvas.drawTestShapes(MainSingleton.getInstance().config, halfFullSaturation.getSelectionModel().getSelectedIndex()));
+            halfFullSaturation.valueProperty().addListener((_, _, _) -> {
+                testCanvas.setCalibrationGrayLevel(null);
+                testCanvas.drawTestShapes(MainSingleton.getInstance().config, halfFullSaturation.getSelectionModel().getSelectedIndex());
+            });
             for (int i = 1; i <= 10; i++) {
                 latencyTestSpeed.getItems().add(i + "x");
             }
@@ -275,6 +277,7 @@ public class ColorCorrectionDialogController {
      * @param channel chromatic color row or a white, gray, or LED layout reference
      */
     private void showPreview(Color channel) {
+        testCanvas.setCalibrationGrayLevel(null);
         GuiSingleton gui = GuiSingleton.getInstance();
         if (!channel.equals(gui.selectedChannel)) {
             gui.selectedChannel = channel;
@@ -376,25 +379,25 @@ public class ColorCorrectionDialogController {
     }
 
     /**
-     * Binds the slider readouts and enables live white-balance editing on the instance that sends the LED frames.
+     * Binds the slider readouts and enables live highlight editing on the instance that sends the LED frames.
      */
-    private void initWhiteBalanceControls() {
+    private void initHighlightControls() {
         // The instance that sends the combined frame owns the shared strip's calibration.
         if (CommonUtility.isSingleDeviceOtherInstance()) {
-            whiteBalanceSliders.setManaged(false);
-            whiteBalanceSliders.setVisible(false);
-            whiteBalanceRow.setPrefHeight(0);
-            whiteBalanceRow.setMaxHeight(0);
+            highlightSliders.setManaged(false);
+            highlightSliders.setVisible(false);
+            highlightRow.setPrefHeight(0);
+            highlightRow.setMaxHeight(0);
             return;
         }
-        whiteBalanceRedValue.textProperty().bind(whiteBalanceRed.valueProperty().asString("%.0f%%"));
-        whiteBalanceGreenValue.textProperty().bind(whiteBalanceGreen.valueProperty().asString("%.0f%%"));
-        whiteBalanceBlueValue.textProperty().bind(whiteBalanceBlue.valueProperty().asString("%.0f%%"));
-        for (Slider slider : List.of(whiteBalanceRed, whiteBalanceGreen, whiteBalanceBlue)) {
-            GuiManager.createTooltip(LabelKey.TOOLTIP_WHITE_BALANCE, slider);
+        highlightRedValue.textProperty().bind(highlightRed.valueProperty().asString("%.0f%%"));
+        highlightGreenValue.textProperty().bind(highlightGreen.valueProperty().asString("%.0f%%"));
+        highlightBlueValue.textProperty().bind(highlightBlue.valueProperty().asString("%.0f%%"));
+        for (Slider slider : List.of(highlightRed, highlightGreen, highlightBlue)) {
+            GuiManager.createTooltip(LabelKey.TOOLTIP_HIGHLIGHTS, slider);
             slider.valueProperty().addListener((_, _, _) -> {
-                if (!updatingWhiteBalanceControls) {
-                    updateWhiteBalance();
+                if (!updatingHighlightControls) {
+                    updateHighlights();
                 }
             });
         }
@@ -403,27 +406,45 @@ public class ColorCorrectionDialogController {
     /**
      * Loads the RGB slider values while suppressing live calibration updates.
      *
-     * @param whiteBalance the active or restored RGB percentages to display
+     * @param highlights the active or restored RGB percentages to display
      */
-    private void setWhiteBalanceControls(WhiteBalance whiteBalance) {
-        updatingWhiteBalanceControls = true;
-        whiteBalanceRed.setValue(whiteBalance.red());
-        whiteBalanceGreen.setValue(whiteBalance.green());
-        whiteBalanceBlue.setValue(whiteBalance.blue());
-        updatingWhiteBalanceControls = false;
+    private void setHighlightControls(HighlightCorrection highlights) {
+        updatingHighlightControls = true;
+        highlightRed.setValue(highlights.red());
+        highlightGreen.setValue(highlights.green());
+        highlightBlue.setValue(highlights.blue());
+        updatingHighlightControls = false;
     }
 
     /**
      * Stores the current RGB gains in the active configuration and refreshes the white calibration preview.
      */
-    private void updateWhiteBalance() {
+    private void updateHighlights() {
         Configuration config = MainSingleton.getInstance().config;
-        ColorCorrectionOptions.applyWhiteBalance(config, whiteBalanceRed.getValue(), whiteBalanceGreen.getValue(), whiteBalanceBlue.getValue());
+        ColorCorrectionOptions.applyHighlights(config, highlightRed.getValue(), highlightGreen.getValue(), highlightBlue.getValue());
         if (latencyTestToggle.isSelected()) {
             latencyTestToggle.setSelected(false);
             latencyTest();
         }
-        showPreview(Color.WHITE);
+        showWhiteHighlightSample();
+    }
+
+    /** Compare untouched 80% gray with full white using the real capture pipeline. */
+    private void showHighlightSample(int level) {
+        latencyTestToggle.setSelected(false);
+        stopLatencyTest();
+        testCanvas.setCalibrationGrayLevel(level);
+        testCanvas.drawTestShapes(MainSingleton.getInstance().config, halfFullSaturation.getSelectionModel().getSelectedIndex());
+    }
+
+    @FXML
+    private void showGrayHighlightSample() {
+        showHighlightSample(80);
+    }
+
+    @FXML
+    private void showWhiteHighlightSample() {
+        showHighlightSample(100);
     }
 
     /**
@@ -562,7 +583,7 @@ public class ColorCorrectionDialogController {
     }
 
     /**
-     * Loads the saved HSL settings and the active white balance into the dialog.
+     * Loads the saved HSL settings and the active highlight correction into the dialog.
      *
      * @param currentConfig the saved profile supplying the HSL settings
      */
@@ -570,7 +591,7 @@ public class ColorCorrectionDialogController {
         initSaturationValues(currentConfig);
         initLightnessValues(currentConfig);
         initHueValues(currentConfig);
-        setWhiteBalanceControls(MainSingleton.getInstance().config.getWhiteBalance());
+        setHighlightControls(MainSingleton.getInstance().config.getHighlightCorrection());
         setTooltips();
     }
 
@@ -746,6 +767,7 @@ public class ColorCorrectionDialogController {
      */
     @FXML
     public void showOverlay() {
+        testCanvas.setCalibrationGrayLevel(null);
         Stage colorDialog = GuiSingleton.getInstance().getColorDialog();
         if (GuiSingleton.getInstance().rleVisualMapVisible) {
             testCanvas.stopOverlayOnlyMode();
@@ -773,6 +795,7 @@ public class ColorCorrectionDialogController {
      */
     @FXML
     public void showLivevCapture(InputEvent e) {
+        testCanvas.setCalibrationGrayLevel(null);
         GuiSingleton.getInstance().setShowLiveCapture(!GuiSingleton.getInstance().isShowLiveCapture());
         stopLatencyTest();
         // Stop the capture timeline and exit overlay only mode, then hide the canvas stage
@@ -812,8 +835,8 @@ public class ColorCorrectionDialogController {
     @FXML
     public void reset() {
         Configuration c = CommonUtility.deepClone(testCanvas.getConfigHistory().getFirst(), Configuration.class);
-        if (whiteBalanceSliders.isManaged()) {
-            c.setWhiteBalance(WhiteBalance.NEUTRAL);
+        if (highlightSliders.isManaged()) {
+            c.setHighlightCorrection(HighlightCorrection.NEUTRAL);
         }
         setConfig(c);
         int oldLedNumber = MainSingleton.getInstance().ledNumber;
@@ -847,13 +870,13 @@ public class ColorCorrectionDialogController {
     }
 
     /**
-     * Installs a configuration snapshot and refreshes the layout and white-balance controls.
+     * Installs a configuration snapshot and refreshes the layout and highlight controls.
      *
      * @param c configuration snapshot to restore
      */
     private void setConfig(Configuration c) {
         MainSingleton.getInstance().setConfig(c);
-        setWhiteBalanceControls(c.getWhiteBalance());
+        setHighlightControls(c.getHighlightCorrection());
         settingsController.ledsConfigTabController.topLed.setText(String.valueOf(c.getTopLed()));
         settingsController.ledsConfigTabController.rightLed.setText(String.valueOf(c.getRightLed()));
         settingsController.ledsConfigTabController.bottomRightLed.setText(String.valueOf(c.getBottomRightLed()));
